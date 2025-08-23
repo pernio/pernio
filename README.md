@@ -7,8 +7,6 @@
   Former carpenter who turned a coding hobby into a career. I’m deeply passionate about programming.
 </p>
 
-<h3>Github stats</h3>
-
 ![](https://nirzak-streak-stats.vercel.app/?user=pernio&theme=transparent&hide_border=true)<br/>
 ![](https://github-readme-stats.vercel.app/api/top-langs/?username=pernio&theme=transparent&hide_border=true&include_all_commits=true&count_private=false&layout=compact)
 
