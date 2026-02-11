@@ -1,3 +1,6 @@
+
+<img src="https://github.com/Anmol-Baranwal/Cool-GIFs-For-GitHub/assets/74038190/5f6597b4-ff7c-4415-9272-d95759df842f" width="1200">
+
 <h1>
   <span>I'm Jinzo</span>
   <a href="https://www.buymeacoffee.com/pernio"> <img align="right" src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="40" width="170" alt="pernio" /></a>
