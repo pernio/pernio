@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" width="100%" role="img" aria-label="Chess.com Rapid rating road to 1000">
+
+      <style>
+        text { font-family: Arial, sans-serif; fill: #8b949e; }
+        .title { fill: #e6edf3; font-size: 23px; font-weight: bold; }
+        .actual { fill: none; stroke: #58a6ff; stroke-width: 3; }
+        .target { fill: none; stroke: #3fb950; stroke-width: 2.5;
+                  stroke-dasharray: 9 7; }
+        .grid { stroke: #30363d; stroke-width: 1; }
+        .actual-label { fill: #58a6ff; font-size: 17px; font-weight: bold; }
+        .target-label { fill: #3fb950; font-size: 17px; font-weight: bold; }
+      </style>
+    
+<rect width="100%" height="100%" rx="14" fill="#0d1117"/>
+<text x="35" y="38" class="title">Road to 1,000 Rapid Elo</text>
+<line x1="75" y1="405.0" x2="1045" y2="405.0" class="grid"/>
+<text x="63" y="410.0" text-anchor="end">620</text>
+<line x1="75" y1="320.0" x2="1045" y2="320.0" class="grid"/>
+<text x="63" y="325.0" text-anchor="end">722</text>
+<line x1="75" y1="235.0" x2="1045" y2="235.0" class="grid"/>
+<text x="63" y="240.0" text-anchor="end">825</text>
+<line x1="75" y1="150.0" x2="1045" y2="150.0" class="grid"/>
+<text x="63" y="155.0" text-anchor="end">928</text>
+<line x1="75" y1="65.0" x2="1045" y2="65.0" class="grid"/>
+<text x="63" y="70.0" text-anchor="end">1030</text>
+<polyline points="75.0,380.1 88.9,376.0 102.7,371.8 116.6,367.7 130.4,363.5 144.3,359.4 158.1,355.2 172.0,351.1 185.9,347.0 199.7,342.8 213.6,338.7 227.4,334.5 241.3,330.4 255.1,326.2 269.0,322.1 282.9,317.9 296.7,313.8 310.6,309.6 324.4,305.5 338.3,301.3 352.1,297.2 366.0,293.0 379.9,288.9 393.7,284.8 407.6,280.6 421.4,276.5 435.3,272.3 449.1,268.2 463.0,264.0 476.9,259.9 490.7,255.7 504.6,251.6 518.4,247.4 532.3,243.3 546.1,239.1 560.0,235.0 573.9,230.9 587.7,226.7 601.6,222.6 615.4,218.4 629.3,214.3 643.1,210.1 657.0,206.0 670.9,201.8 684.7,197.7 698.6,193.5 712.4,189.4 726.3,185.2 740.1,181.1 754.0,177.0 767.9,172.8 781.7,168.7 795.6,164.5 809.4,160.4 823.3,156.2 837.1,152.1 851.0,147.9 864.9,143.8 878.7,139.6 892.6,135.5 906.4,131.3 920.3,127.2 934.1,123.0 948.0,118.9 961.9,114.8 975.7,110.6 989.6,106.5 1003.4,102.3 1017.3,98.2 1031.1,94.0 1045.0,89.9" class="target"/>
+<polyline points="75.0,366.9" class="actual"/>
+<circle cx="75.0" cy="366.9" r="4" fill="#58a6ff"/>
+<circle cx="75.0" cy="366.9" r="7" fill="#58a6ff" stroke="#0d1117" stroke-width="3"/>
+<text x="1045" y="352.9" text-anchor="end" class="actual-label">Actual: 666</text>
+<text x="1045" y="405.1" text-anchor="end" class="target-label">Target: 650</text>
+<text x="75.0" y="445" text-anchor="middle">Day 0</text>
+<text x="213.6" y="445" text-anchor="middle">Day 10</text>
+<text x="352.1" y="445" text-anchor="middle">Day 20</text>
+<text x="490.7" y="445" text-anchor="middle">Day 30</text>
+<text x="629.3" y="445" text-anchor="middle">Day 40</text>
+<text x="767.9" y="445" text-anchor="middle">Day 50</text>
+<text x="906.4" y="445" text-anchor="middle">Day 60</text>
+<text x="1045.0" y="445" text-anchor="middle">Day 70</text>
+<line x1="75" y1="465" x2="105" y2="465" class="actual"/>
+<text x="113" y="470">Actual Rapid</text>
+<line x1="265" y1="465" x2="295" y2="465" class="target"/>
+<text x="303" y="470">Daily target (+5)</text>
+</svg>

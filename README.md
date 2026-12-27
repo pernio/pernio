@@ -70,3 +70,30 @@
   <a href="https://pandas.pydata.org/" target="_blank" rel="noreferrer"> <img src="https://raw.githubusercontent.com/devicons/devicon/2ae2a900d2f041da66e950e4d48052658d850630/icons/pandas/pandas-original.svg" alt="pandas" width="40" height="40"/></a>
   <a href="https://www.tensorflow.org" target="_blank" rel="noreferrer"> <img src="https://www.vectorlogo.zone/logos/tensorflow/tensorflow-icon.svg" alt="tensorflow" width="40" height="40"/></a>
 </p>
+
+<!-- CHESS-ROAD-TO-1K:START -->
+## ♟️ Road to 1,000 Rapid Elo
+
+Tracking my daily Chess.com Rapid rating.
+
+<p align="center">
+  <img src="assets/chess-road-to-1k.svg" width="100%" alt="Road to 1000 Rapid Elo graph"/>
+</p>
+
+| Statistic | Value |
+|---|---:|
+| Current Rapid Elo | **666** |
+| Daily target | **650** |
+| Starting Elo | 650 |
+| Goal | **1000** |
+| Remaining Elo | 334 |
+| Daily improvement target | +5 |
+| Projected days remaining | 70 |
+| Progress | 4.6% |
+| Rapid games recorded | 305 |
+| Wins / Losses / Draws | 166 / 124 / 15 |
+| Personal best | 694 |
+
+_Last updated: 2026-12-27T11:39:32.028849+01:00_
+
+<!-- CHESS-ROAD-TO-1K:END -->
