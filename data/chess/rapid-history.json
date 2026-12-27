@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "username": "pernio",
+    "start_date": "2026-12-27",
+    "starting_elo": 650,
+    "target_elo": 1000,
+    "daily_target": 5
+  },
+  "snapshots": [
+    {
+      "date": "2026-12-27",
+      "day": 0,
+      "rating": 666,
+      "target_rating": 650,
+      "delta": null,
+      "best_rating": 694,
+      "best_date": "2026-12-25",
+      "last_game": 1798362353,
+      "wins": 166,
+      "losses": 124,
+      "draws": 15,
+      "fetched_at": "2026-12-27T12:02:54.826013+01:00"
+    }
+  ]
+}
