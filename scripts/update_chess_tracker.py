@@ -268,14 +268,14 @@ def generate_graph(history, current):
     )
 
     remaining = max(0, TARGET_ELO - current_rating)
-    days_remaining = max(0, (end_date - today).days)
+    target_today = STARTING_ELO + DAILY_TARGET * current_day
 
     details = [
         ("START DATE", START_DATE.strftime("%d %b %Y")),
         ("ESTIMATED FINISH", end_date.strftime("%d %b %Y")),
         ("STARTING ELO", str(STARTING_ELO)),
-        ("PERSONAL BEST", str(personal_best)),
         ("CURRENT ELO", str(current_rating)),
+        ("TODAY'S TARGET", str(target_today)),
         ("ELO TO GOAL", str(remaining))
     ]
 
@@ -296,7 +296,7 @@ def generate_graph(history, current):
         )
 
     updated = datetime.fromisoformat(current["fetched_at"])
-    updated_text = updated.strftime("%d %b %Y, %H:%M %Z")
+    updated_text = updated.strftime("%d %b %Y")
 
     parts.append(
         f'<text x="960" y="545" text-anchor="end" '
