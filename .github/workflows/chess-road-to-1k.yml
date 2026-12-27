@@ -2,8 +2,7 @@ name: Update Chess.com Elo Tracker
 
 on:
   schedule:
-    # 06:15 UTC = 07:15 Belgian winter time / 08:15 summer time
-    - cron: "15 6 * * *"
+    - cron: "59 22 * * *"
   workflow_dispatch:
 
 permissions:
