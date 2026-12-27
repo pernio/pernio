@@ -1,19 +1,16 @@
-name: Chess.com Road to 1K
+name: Update Chess.com Elo Tracker
 
 on:
   schedule:
+    # 06:15 UTC = 07:15 Belgian winter time / 08:15 summer time
     - cron: "15 6 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: chess-road-to-1k
-  cancel-in-progress: false
-
 jobs:
-  update:
+  update-tracker:
     runs-on: ubuntu-latest
 
     steps:
@@ -25,17 +22,21 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Update Chess.com statistics
+      - name: Update Chess.com rating and generate dashboard
         run: python scripts/update_chess_tracker.py
 
-      - name: Commit tracker updates
+      - name: Commit updated tracker
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add data/chess/rapid-history.json assets/chess-road-to-1k.svg README.md
+          git add data/chess/rapid-history.json
+          git add assets/chess-progress.svg
+          git add assets/chess-road-to-1k.svg
 
           if ! git diff --cached --quiet; then
-            git commit -m "chore: update Chess.com road to 1k"
+            git commit -m "Update Chess.com rapid rating tracker"
             git push
+          else
+            echo "No changes to commit."
           fi

@@ -1,46 +1,23 @@
-
 import json
-import math
 import urllib.request
-from datetime import datetime, date
+import html
+from datetime import datetime, date, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from xml.sax.saxutils import escape
 
-ROOT = Path(__file__).resolve().parents[1]
-
+# Configuration
 USERNAME = "pernio"
-TIMEZONE = ZoneInfo("Europe/Brussels")
 
 START_DATE = date(2026, 12, 27)
-START_RATING = 650
-TARGET_RATING = 1000
-DAILY_GAIN = 5
+STARTING_ELO = 650
+TARGET_ELO = 1000
+DAILY_TARGET = 5
 
-HISTORY_PATH = ROOT / "data/chess/rapid-history.json"
-GRAPH_PATH = ROOT / "assets/chess-road-to-1k.svg"
-README_PATH = ROOT / "README.md"
+HISTORY_PATH = Path("data/chess/rapid-history.json")
+PROGRESS_PATH = Path("assets/chess-progress.svg")
+GRAPH_PATH = Path("assets/chess-road-to-1k.svg")
 
-README_START = "<!-- CHESS-ROAD-TO-1K:START -->"
-README_END = "<!-- CHESS-ROAD-TO-1K:END -->"
-
-
-def load_history():
-    if not HISTORY_PATH.exists():
-        return {
-            "metadata": {
-                "username": USERNAME,
-                "time_control": "rapid",
-                "start_date": START_DATE.isoformat(),
-                "start_rating": START_RATING,
-                "target_rating": TARGET_RATING,
-                "daily_target": DAILY_GAIN,
-            },
-            "history": [],
-        }
-
-    with HISTORY_PATH.open(encoding="utf-8") as file:
-        return json.load(file)
+BELGIUM = ZoneInfo("Europe/Brussels")
 
 
 def fetch_stats():
@@ -48,329 +25,302 @@ def fetch_stats():
 
     request = urllib.request.Request(
         url,
-        headers={
-            "User-Agent": "PernioChessTracker/1.0 (github-actions)",
-            "Accept": "application/json",
-        },
+        headers={"User-Agent": "Pernio-Chess-Elo-Tracker"}
     )
 
     with urllib.request.urlopen(request, timeout=30) as response:
-        return json.loads(response.read().decode("utf-8"))
+        return json.loads(response.read())
 
 
-def get_day_number(today):
-    return (today - START_DATE).days
+def load_history():
+    if not HISTORY_PATH.exists():
+        return {
+            "metadata": {
+                "username": USERNAME,
+                "start_date": START_DATE.isoformat(),
+                "starting_elo": STARTING_ELO,
+                "target_elo": TARGET_ELO,
+                "daily_target": DAILY_TARGET
+            },
+            "snapshots": []
+        }
+
+    with HISTORY_PATH.open("r", encoding="utf-8") as file:
+        return json.load(file)
 
 
-def create_snapshot(stats, history, today):
-    rapid = stats.get("chess_rapid")
+def save_history(history):
+    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
 
-    if not rapid or not rapid.get("last"):
-        raise RuntimeError("Chess.com did not return Rapid rating data.")
+    with HISTORY_PATH.open("w", encoding="utf-8") as file:
+        json.dump(history, file, indent=2)
+        file.write("\n")
 
+
+def update_history(history, stats):
+    rapid = stats["chess_rapid"]
     last = rapid["last"]
-    record = rapid.get("record", {})
+    best = rapid["best"]
+    record = rapid["record"]
 
-    rating = int(last["rating"])
-    wins = int(record.get("win", 0))
-    losses = int(record.get("loss", 0))
-    draws = int(record.get("draw", 0))
+    today = datetime.now(BELGIUM).date()
+    now = datetime.now(BELGIUM)
 
-    day = get_day_number(today)
-    target = min(START_RATING + day * DAILY_GAIN, TARGET_RATING)
+    rating = last["rating"]
+    day_number = (today - START_DATE).days
 
-    previous = history[-1] if history else None
+    previous = history["snapshots"][-1] if history["snapshots"] else None
 
     snapshot = {
         "date": today.isoformat(),
-        "day": day,
+        "day": day_number,
         "rating": rating,
-        "target_rating": target,
-        "delta": (
-            rating - previous["rating"]
-            if previous and previous["date"] != today.isoformat()
-            else None
-        ),
-        "rapid_games_played": wins + losses + draws,
-        "rapid_wins": wins,
-        "rapid_losses": losses,
-        "rapid_draws": draws,
-        "rapid_last_game_at": last.get("date"),
-        "rapid_best_rating": rapid.get("best", {}).get("rating"),
-        "rapid_best_date": rapid.get("best", {}).get("date"),
-        "fetched_at": datetime.now(TIMEZONE).isoformat(),
+        "target_rating": STARTING_ELO + DAILY_TARGET * day_number,
+        "delta": rating - previous["rating"] if previous and previous["date"] != today.isoformat() else None,
+        "best_rating": best["rating"],
+        "best_date": datetime.fromtimestamp(best["date"], BELGIUM).date().isoformat(),
+        "last_game": last["date"],
+        "wins": record["win"],
+        "losses": record["loss"],
+        "draws": record["draw"],
+        "fetched_at": now.isoformat()
     }
+
+    snapshots = history["snapshots"]
+
+    # Replace today's snapshot if the workflow runs more than once.
+    snapshots[:] = [
+        item for item in snapshots
+        if item["date"] != today.isoformat()
+    ]
+
+    snapshots.append(snapshot)
+    snapshots.sort(key=lambda item: item["date"])
+
+    history["metadata"].update({
+        "username": USERNAME,
+        "start_date": START_DATE.isoformat(),
+        "starting_elo": STARTING_ELO,
+        "target_elo": TARGET_ELO,
+        "daily_target": DAILY_TARGET
+    })
 
     return snapshot
 
 
-def update_history(data, snapshot):
-    history = data["history"]
-
-    # Replace today's snapshot if the workflow runs more than once.
-    history = [
-        item for item in history
-        if item["date"] != snapshot["date"]
-    ]
-
-    history.append(snapshot)
-    history.sort(key=lambda item: item["date"])
-
-    data["history"] = history
-    return data
+def svg_text(value):
+    return html.escape(str(value))
 
 
-def write_json(data):
-    HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-
-    HISTORY_PATH.write_text(
-        json.dumps(data, indent=2) + "\n",
-        encoding="utf-8",
+def generate_progress(current_rating):
+    progress = max(
+        0,
+        min(100, (current_rating - STARTING_ELO) /
+            (TARGET_ELO - STARTING_ELO) * 100)
     )
 
+    width = 240
+    filled = width * progress / 100
 
-def generate_graph(history):
-    width = 1100
-    height = 480
+    svg = f"""
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="38" viewBox="0 0 270 38">
+  <rect x="1" y="7" width="{width}" height="12" rx="6" fill="#30363d"/>
+  <rect x="1" y="7" width="{filled:.2f}" height="12" rx="6" fill="#2ea043"/>
+  <text x="1" y="33" font-family="Arial, sans-serif" font-size="12"
+        fill="#8b949e">{progress:.1f}% complete</text>
+</svg>
+"""
+
+    PROGRESS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    PROGRESS_PATH.write_text(svg.strip() + "\n", encoding="utf-8")
+
+
+def generate_graph(history, current):
+    snapshots = history["snapshots"]
+
+    today = datetime.now(BELGIUM).date()
+    end_date = START_DATE + timedelta(
+        days=(TARGET_ELO - STARTING_ELO) // DAILY_TARGET
+    )
+
+    current_rating = current["rating"]
+    personal_best = current["best_rating"]
+
+    current_day = max(0, (today - START_DATE).days)
+    max_day = max(70, current_day, 1)
+
+    ratings = [item["rating"] for item in snapshots]
+
+    y_min = min(600, min(ratings + [STARTING_ELO]) - 20)
+    y_max = max(TARGET_ELO + 30, max(ratings + [personal_best]) + 20)
+
+    width = 1000
+    height = 560
 
     left = 75
-    right = 55
-    top = 65
-    bottom = 75
+    right = 960
+    top = 35
+    bottom = 350
 
-    plot_width = width - left - right
-    plot_height = height - top - bottom
+    def x_position(day):
+        return left + (day / max_day) * (right - left)
 
-    latest = history[-1]
-    max_day = max(70, latest["day"])
-
-    values = [
-        item["rating"] for item in history
-    ] + [
-        min(START_RATING + day * DAILY_GAIN, TARGET_RATING)
-        for day in range(max_day + 1)
-    ]
-
-    minimum = max(0, min(values) - 30)
-    maximum = max(values) + 30
-
-    def x(day):
-        return left + (day / max_day) * plot_width
-
-    def y(rating):
-        return top + (
-            (maximum - rating) / (maximum - minimum)
-        ) * plot_height
+    def y_position(rating):
+        return bottom - ((rating - y_min) / (y_max - y_min)) * (bottom - top)
 
     actual_points = " ".join(
-        f"{x(item['day']):.1f},{y(item['rating']):.1f}"
-        for item in history
+        f"{x_position(item['day']):.1f},{y_position(item['rating']):.1f}"
+        for item in snapshots
     )
 
     target_points = " ".join(
-        f"{x(day):.1f},{y(min(START_RATING + day * DAILY_GAIN, TARGET_RATING)):.1f}"
+        f"{x_position(day):.1f},{y_position(STARTING_ELO + DAILY_TARGET * day):.1f}"
         for day in range(max_day + 1)
     )
 
-    elements = []
+    best_y = y_position(personal_best)
 
-    elements.append(
-        f'<svg xmlns="http://www.w3.org/2000/svg" '
-        f'viewBox="0 0 {width} {height}" '
-        f'width="100%" role="img" '
-        f'aria-label="Chess.com Rapid rating road to 1000">'
-    )
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+        '<rect width="100%" height="100%" fill="#0d1117" rx="12"/>',
+        '<g font-family="Arial, sans-serif">',
+    ]
 
-    elements.append("""
-      <style>
-        text { font-family: Arial, sans-serif; fill: #8b949e; }
-        .title { fill: #e6edf3; font-size: 23px; font-weight: bold; }
-        .actual { fill: none; stroke: #58a6ff; stroke-width: 3; }
-        .target { fill: none; stroke: #3fb950; stroke-width: 2.5;
-                  stroke-dasharray: 9 7; }
-        .grid { stroke: #30363d; stroke-width: 1; }
-        .actual-label { fill: #58a6ff; font-size: 17px; font-weight: bold; }
-        .target-label { fill: #3fb950; font-size: 17px; font-weight: bold; }
-      </style>
-    """)
+    # Y-axis grid and labels
+    tick_step = 50
+    first_tick = (y_min // tick_step) * tick_step
 
-    elements.append(
-        '<rect width="100%" height="100%" rx="14" fill="#0d1117"/>'
-    )
-
-    elements.append(
-        '<text x="35" y="38" class="title">Road to 1,000 Rapid Elo</text>'
-    )
-
-    # Horizontal grid lines and Y-axis labels.
-    for i in range(5):
-        value = minimum + (maximum - minimum) * i / 4
-        yy = y(value)
-
-        elements.append(
-            f'<line x1="{left}" y1="{yy:.1f}" '
-            f'x2="{width-right}" y2="{yy:.1f}" class="grid"/>'
+    for value in range(first_tick, y_max + tick_step, tick_step):
+        y = y_position(value)
+        parts.append(
+            f'<line x1="{left}" y1="{y:.1f}" x2="{right}" y2="{y:.1f}" '
+            'stroke="#30363d" stroke-width="1"/>'
+        )
+        parts.append(
+            f'<text x="{left - 12}" y="{y + 4:.1f}" text-anchor="end" '
+            f'font-size="13" fill="#8b949e">{value}</text>'
         )
 
-        elements.append(
-            f'<text x="{left-12}" y="{yy+5:.1f}" '
-            f'text-anchor="end">{round(value)}</text>'
+    # X-axis labels
+    for day in range(0, max_day + 1, 10):
+        x = x_position(day)
+        parts.append(
+            f'<text x="{x:.1f}" y="{bottom + 25}" text-anchor="middle" '
+            f'font-size="12" fill="#8b949e">Day {day}</text>'
         )
 
-    # Target and actual rating lines.
-    elements.append(
-        f'<polyline points="{target_points}" class="target"/>'
+    # Target trajectory
+    parts.append(
+        f'<polyline points="{target_points}" fill="none" '
+        'stroke="#58a6ff" stroke-width="2.5" stroke-dasharray="8 6"/>'
     )
 
+    # Personal best reference
+    parts.append(
+        f'<line x1="{left}" y1="{best_y:.1f}" x2="{right}" y2="{best_y:.1f}" '
+        'stroke="#d2a8ff" stroke-width="2" stroke-dasharray="4 5"/>'
+    )
+
+    parts.append(
+        f'<text x="{right}" y="{best_y - 9:.1f}" text-anchor="end" '
+        f'font-size="13" fill="#d2a8ff">Personal best: {personal_best}</text>'
+    )
+
+    # Actual rating
     if actual_points:
-        elements.append(
-            f'<polyline points="{actual_points}" class="actual"/>'
+        parts.append(
+            f'<polyline points="{actual_points}" fill="none" '
+            'stroke="#3fb950" stroke-width="3" stroke-linecap="round" '
+            'stroke-linejoin="round"/>'
         )
 
-    # Actual rating data points.
-    for item in history:
-        elements.append(
-            f'<circle cx="{x(item["day"]):.1f}" '
-            f'cy="{y(item["rating"]):.1f}" r="4" fill="#58a6ff"/>'
+        latest = snapshots[-1]
+        parts.append(
+            f'<circle cx="{x_position(latest["day"]):.1f}" '
+            f'cy="{y_position(latest["rating"]):.1f}" r="5" fill="#3fb950"/>'
         )
 
-    # Latest values.
-    actual_x = x(latest["day"])
-    actual_y = y(latest["rating"])
-    target_y = y(latest["target_rating"])
+    # Legend
+    legend_y = 395
+    legend_items = [
+        ("#3fb950", "Actual Rapid Elo", False),
+        ("#58a6ff", "Target (+5/day)", True),
+        ("#d2a8ff", "Personal best", True)
+    ]
 
-    elements.append(
-        f'<circle cx="{actual_x:.1f}" cy="{actual_y:.1f}" '
-        f'r="7" fill="#58a6ff" stroke="#0d1117" stroke-width="3"/>'
+    legend_x = 190
+    for color, label, dashed in legend_items:
+        dash = ' stroke-dasharray="5 4"' if dashed else ""
+        parts.append(
+            f'<line x1="{legend_x}" y1="{legend_y}" '
+            f'x2="{legend_x + 30}" y2="{legend_y}" '
+            f'stroke="{color}" stroke-width="3"{dash}/>'
+        )
+        parts.append(
+            f'<text x="{legend_x + 38}" y="{legend_y + 5}" '
+            f'font-size="14" fill="#c9d1d9">{label}</text>'
+        )
+        legend_x += 220
+
+    # Information below graph
+    parts.append(
+        '<line x1="40" y1="425" x2="960" y2="425" stroke="#30363d"/>'
     )
 
-    elements.append(
-        f'<text x="{width-right}" y="{actual_y-14:.1f}" '
-        f'text-anchor="end" class="actual-label">'
-        f'Actual: {latest["rating"]}</text>'
+    remaining = max(0, TARGET_ELO - current_rating)
+    days_remaining = max(0, (end_date - today).days)
+
+    details = [
+        ("START DATE", START_DATE.strftime("%d %b %Y")),
+        ("ESTIMATED FINISH", end_date.strftime("%d %b %Y")),
+        ("STARTING ELO", str(STARTING_ELO)),
+        ("PERSONAL BEST", str(personal_best)),
+        ("CURRENT ELO", str(current_rating)),
+        ("ELO TO GOAL", str(remaining))
+    ]
+
+    positions = [100, 400, 700]
+    for index, (label, value) in enumerate(details):
+        col = index % 3
+        row = index // 3
+        x = positions[col]
+        y = 465 + row * 48
+
+        parts.append(
+            f'<text x="{x}" y="{y}" font-size="11" '
+            f'fill="#8b949e">{label}</text>'
+        )
+        parts.append(
+            f'<text x="{x}" y="{y + 21}" font-size="16" '
+            f'font-weight="bold" fill="#c9d1d9">{value}</text>'
+        )
+
+    updated = datetime.fromisoformat(current["fetched_at"])
+    updated_text = updated.strftime("%d %b %Y, %H:%M %Z")
+
+    parts.append(
+        f'<text x="960" y="545" text-anchor="end" '
+        f'font-size="11" fill="#8b949e">Last updated: {svg_text(updated_text)}</text>'
     )
 
-    elements.append(
-        f'<text x="{width-right}" y="{target_y+25:.1f}" '
-        f'text-anchor="end" class="target-label">'
-        f'Target: {latest["target_rating"]}</text>'
-    )
-
-    # X-axis labels.
-    for day in [0, 10, 20, 30, 40, 50, 60, 70]:
-        if day <= max_day:
-            elements.append(
-                f'<text x="{x(day):.1f}" y="{height-35}" '
-                f'text-anchor="middle">Day {day}</text>'
-            )
-
-    # Legend.
-    elements.append(
-        f'<line x1="{left}" y1="{height-15}" '
-        f'x2="{left+30}" y2="{height-15}" class="actual"/>'
-    )
-    elements.append(
-        f'<text x="{left+38}" y="{height-10}">Actual Rapid</text>'
-    )
-
-    elements.append(
-        f'<line x1="{left+190}" y1="{height-15}" '
-        f'x2="{left+220}" y2="{height-15}" class="target"/>'
-    )
-    elements.append(
-        f'<text x="{left+228}" y="{height-10}">Daily target (+5)</text>'
-    )
-
-    elements.append("</svg>")
+    parts.extend(["</g>", "</svg>"])
 
     GRAPH_PATH.parent.mkdir(parents=True, exist_ok=True)
-    GRAPH_PATH.write_text("\n".join(elements), encoding="utf-8")
-
-
-def update_readme(history):
-    latest = history[-1]
-
-    remaining = max(0, TARGET_RATING - latest["rating"])
-    days_remaining = max(
-        0,
-        math.ceil((TARGET_RATING - START_RATING) / DAILY_GAIN)
-        - latest["day"],
-    )
-
-    progress = min(
-        100,
-        max(
-            0,
-            (latest["rating"] - START_RATING)
-            / (TARGET_RATING - START_RATING) * 100,
-        ),
-    )
-
-    wins = latest["rapid_wins"]
-    losses = latest["rapid_losses"]
-    draws = latest["rapid_draws"]
-
-    section = f"""\
-{README_START}
-## ♟️ Road to 1,000 Rapid Elo
-
-Tracking my daily Chess.com Rapid rating.
-
-<p align="center">
-  <img src="assets/chess-road-to-1k.svg" width="100%" alt="Road to 1000 Rapid Elo graph"/>
-</p>
-
-| Statistic | Value |
-|---|---:|
-| Current Rapid Elo | **{latest["rating"]}** |
-| Daily target | **{latest["target_rating"]}** |
-| Starting Elo | {START_RATING} |
-| Goal | **{TARGET_RATING}** |
-| Remaining Elo | {remaining} |
-| Daily improvement target | +{DAILY_GAIN} |
-| Projected days remaining | {days_remaining} |
-| Progress | {progress:.1f}% |
-| Rapid games recorded | {latest["rapid_games_played"]} |
-| Wins / Losses / Draws | {wins} / {losses} / {draws} |
-| Personal best | {latest["rapid_best_rating"] or "N/A"} |
-
-_Last updated: {latest["fetched_at"]}_
-
-{README_END}"""
-
-    readme = README_PATH.read_text(encoding="utf-8")
-
-    if README_START in readme and README_END in readme:
-        start = readme.index(README_START)
-        end = readme.index(README_END) + len(README_END)
-        readme = readme[:start] + section + readme[end:]
-    else:
-        readme = readme.rstrip() + "\n\n" + section + "\n"
-
-    README_PATH.write_text(readme, encoding="utf-8")
+    GRAPH_PATH.write_text("\n".join(parts) + "\n", encoding="utf-8")
 
 
 def main():
-    today = datetime.now(TIMEZONE).date()
-
-    if today < START_DATE:
-        raise RuntimeError("Current date is before the tracker start date.")
-
-    print(f"Fetching Chess.com stats for {USERNAME}...")
-
     stats = fetch_stats()
-    data = load_history()
+    history = load_history()
 
-    snapshot = create_snapshot(stats, data["history"], today)
+    current = update_history(history, stats)
 
-    data = update_history(data, snapshot)
+    save_history(history)
+    generate_progress(current["rating"])
+    generate_graph(history, current)
 
-    write_json(data)
-    generate_graph(data["history"])
-    update_readme(data["history"])
-
-    print(json.dumps(snapshot, indent=2))
-    print("Chess tracker successfully updated.")
+    print(f"Updated {USERNAME}: {current['rating']} Rapid Elo")
+    print(f"Personal best: {current['best_rating']}")
 
 
 if __name__ == "__main__":

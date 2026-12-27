@@ -1,4 +1,3 @@
-
 <img src="https://github.com/Anmol-Baranwal/Cool-GIFs-For-GitHub/assets/74038190/5f6597b4-ff7c-4415-9272-d95759df842f" width="1200">
 
 <h1>
@@ -71,29 +70,14 @@
   <a href="https://www.tensorflow.org" target="_blank" rel="noreferrer"> <img src="https://www.vectorlogo.zone/logos/tensorflow/tensorflow-icon.svg" alt="tensorflow" width="40" height="40"/></a>
 </p>
 
-<!-- CHESS-ROAD-TO-1K:START -->
-## ♟️ Road to 1,000 Rapid Elo
+## Road to 1000 Rapid Elo
 
-Tracking my daily Chess.com Rapid rating.
+In my free time, I enjoy playing chess. My goal is to reach 1k elo on [chess.com](https://chess.com) in 2027. I made this graph that automatically updates on a daily basis. Feel free to follow along my journey or check out my profile: <https://www.chess.com/member/pernio>
+
+<img align="right" src="assets/chess-progress.svg" alt="Elo progress">
+
+<br clear="right">
 
 <p align="center">
-  <img src="assets/chess-road-to-1k.svg" width="100%" alt="Road to 1000 Rapid Elo graph"/>
+  <img src="assets/chess-road-to-1k.svg" alt="Chess.com Rapid Elo graph" width="100%">
 </p>
-
-| Statistic | Value |
-|---|---:|
-| Current Rapid Elo | **666** |
-| Daily target | **650** |
-| Starting Elo | 650 |
-| Goal | **1000** |
-| Remaining Elo | 334 |
-| Daily improvement target | +5 |
-| Projected days remaining | 70 |
-| Progress | 4.6% |
-| Rapid games recorded | 305 |
-| Wins / Losses / Draws | 166 / 124 / 15 |
-| Personal best | 694 |
-
-_Last updated: 2026-12-27T11:39:32.028849+01:00_
-
-<!-- CHESS-ROAD-TO-1K:END -->
