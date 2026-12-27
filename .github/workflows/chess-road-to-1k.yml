@@ -1,0 +1,41 @@
+name: Chess.com Road to 1K
+
+on:
+  schedule:
+    - cron: "15 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: chess-road-to-1k
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Update Chess.com statistics
+        run: python scripts/update_chess_tracker.py
+
+      - name: Commit tracker updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add data/chess/rapid-history.json assets/chess-road-to-1k.svg README.md
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update Chess.com road to 1k"
+            git push
+          fi
