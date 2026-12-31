@@ -62,6 +62,20 @@
       "losses": 124,
       "draws": 15,
       "fetched_at": "2026-12-30T04:06:32.924361+01:00"
+    },
+    {
+      "date": "2026-12-31",
+      "day": 4,
+      "rating": 737,
+      "target_rating": 670,
+      "delta": 23,
+      "best_rating": 737,
+      "best_date": "2026-12-30",
+      "last_game": 1798661262,
+      "wins": 180,
+      "losses": 130,
+      "draws": 16,
+      "fetched_at": "2026-12-31T04:12:39.141661+01:00"
     }
   ]
 }
