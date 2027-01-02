@@ -90,6 +90,20 @@
       "losses": 130,
       "draws": 16,
       "fetched_at": "2027-01-01T04:21:59.497588+01:00"
+    },
+    {
+      "date": "2027-01-02",
+      "day": 6,
+      "rating": 737,
+      "target_rating": 680,
+      "delta": 0,
+      "best_rating": 737,
+      "best_date": "2026-12-30",
+      "last_game": 1798711669,
+      "wins": 180,
+      "losses": 130,
+      "draws": 16,
+      "fetched_at": "2027-01-02T03:58:07.618626+01:00"
     }
   ]
 }
